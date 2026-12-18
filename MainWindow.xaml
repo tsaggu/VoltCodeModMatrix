@@ -7,10 +7,10 @@
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
-        ResizeMode="CanResizeWithGrip"
+        ResizeMode="CanResize"
         ShowInTaskbar="True"
         Topmost="True"
-        Opacity="0.8"
+        Opacity="1.0"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         PreviewMouseUp="Window_PreviewMouseUp">
 
@@ -191,6 +191,12 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="BtnBorder" Property="Opacity" Value="0.80"/>
                             </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#2D2D32"/>
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#3E3E42"/>
+                                <Setter Property="Foreground" Value="#6E6E75"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -257,11 +263,11 @@
                     <RowDefinition Height="Auto"/>
                     <!-- Row 3: On-the-Fly Dynamic Configuration Drawer -->
                     <RowDefinition Height="Auto"/>
-                    <!-- Row 4: 7-Button Utility Strip -->
+                    <!-- Row 4: 7-Button Quick Edit Strip -->
                     <RowDefinition Height="Auto"/>
-                    <!-- Row 5: 7-Button Quick Edit Strip -->
+                    <!-- Row 5: 7-Button Utility Strip -->
                     <RowDefinition Height="Auto"/>
-                    <!-- Row 6: 5-Button Navigation Strip -->
+                    <!-- Row 6: 7-Button Navigation Strip -->
                     <RowDefinition Height="Auto"/>
                     <!-- Row 7: Bottom Controls Container -->
                 </Grid.RowDefinitions>
@@ -372,23 +378,37 @@
                 <!-- On-the-Fly Dynamic Configuration Drawer -->
                 <Border Grid.Row="3" x:Name="EditPanel" Visibility="Collapsed" Background="#222225" CornerRadius="8" Padding="10" Margin="4,2,4,6" BorderBrush="#3E3E42" BorderThickness="1">
                     <StackPanel>
-                        <TextBlock Text="Configure Action &amp; Keystroke Command" Foreground="White" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
+                        <TextBlock Text="CONFIGURE ACTION &amp; KEYSTROKE COMMAND" Foreground="White" FontWeight="Bold" FontSize="12" Margin="0,0,0,6"/>
+
                         <Grid Margin="0,2">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="65"/>
+                                <ColumnDefinition Width="85"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Label:" Foreground="#A0A0A0" VerticalAlignment="Center" FontSize="11"/>
+                            <TextBlock Text="LABEL:" Foreground="#A0A0A0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
                             <TextBox Grid.Column="1" x:Name="TxtEditLabel" Background="#333337" Foreground="White" Padding="4,2"/>
                         </Grid>
+
                         <Grid Margin="0,4,0,2">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="65"/>
+                                <ColumnDefinition Width="85"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="SHORTCUT:" Foreground="#A0A0A0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBox Grid.Column="1" x:Name="TxtEditHotkey" Background="#333337" Foreground="#FFD700" FontWeight="SemiBold" Padding="4,2" IsReadOnly="True" PreviewKeyDown="TxtEditHotkey_PreviewKeyDown" ToolTip="Press any key or combination (e.g. Delete, Ctrl+Shift+V, Ctrl+C). Backspace clears."/>
+                            <Button Grid.Column="2" Content="Clear" Width="46" Margin="4,0,0,0" Click="ClearShortcut_Click" Background="#3E3E42" Foreground="White" FontSize="11" ToolTip="Clear the shortcut field"/>
+                        </Grid>
+
+                        <Grid Margin="0,4,0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="85"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Shortcut:" Foreground="#A0A0A0" VerticalAlignment="Center" FontSize="11"/>
-                            <TextBox Grid.Column="1" x:Name="TxtEditHotkey" Background="#333337" Foreground="#FFD700" FontWeight="SemiBold" Padding="4,2" IsReadOnly="True" PreviewKeyDown="TxtEditHotkey_PreviewKeyDown" ToolTip="Press any key or combination (e.g. Delete, Ctrl+Shift+V, Ctrl+C). Backspace clears."/>
+                            <TextBlock Text="INSERT TEXT:" Foreground="#A0A0A0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold"/>
+                            <TextBox Grid.Column="1" x:Name="TxtEditInsertText" Background="#333337" Foreground="#80CBC4" Padding="4,2" ToolTip="Optional text string to type when the button is pressed. If filled, the shortcut will not fire."/>
                         </Grid>
+
                         <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -404,58 +424,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Row 4: 7-Button Utility Strip (UNDO / REDO / SAVE / SAVE ALL / BACKSPACE [Hold] / HOME / END) -->
+                <!-- Row 4: 7-Button Quick Edit Strip (SELECT ALL / PRINT SCREEN / CUT / COPY / PASTE / ENTER [Hold] / PASTE PLAIN) -->
                 <UniformGrid Grid.Row="4" Columns="7" Rows="1" Margin="4,0,4,4">
-                    <Button x:Name="BtnUndo" Content="UNDO" ToolTip="Undo (Ctrl+Z)"
-                            Click="BtnUndo_Click"
-                            Background="#C2185B" Margin="0,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}"/>
-
-                    <Button x:Name="BtnRedo" Content="REDO" ToolTip="Redo (Ctrl+Y)"
-                            Click="BtnRedo_Click"
-                            Background="#7B1FA2" Margin="2,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}"/>
-
-                    <Button x:Name="BtnSave" Content="SAVE" ToolTip="Save (Ctrl+S)"
-                            Click="BtnSave_Click"
-                            Background="#0288D1" Margin="2,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}"/>
-
-                    <Button x:Name="BtnSaveAll" ToolTip="Save All (Ctrl+Shift+S)"
-                            Click="BtnSaveAll_Click"
-                            Background="#0D47A1" Margin="2,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="SAVE" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
-                            <TextBlock Text="ALL" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button x:Name="BtnBackspace" ToolTip="Backspace (Hold to repeat)"
-                            PreviewMouseDown="BtnBackspace_PreviewMouseDown"
-                            PreviewMouseUp="RepeatableButton_PreviewMouseUp"
-                            MouseLeave="RepeatableButton_MouseLeave"
-                            Background="#B71C1C" Margin="2,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="BACK" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
-                            <TextBlock Text="SPACE" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button x:Name="BtnHome" Content="HOME" ToolTip="Home"
-                            Click="BtnHome_Click"
-                            Background="#388E3C" Margin="2,0,2,0"
-                            Style="{StaticResource QuickEditButtonStyle}"/>
-
-                    <Button x:Name="BtnEnd" Content="END" ToolTip="End"
-                            Click="BtnEnd_Click"
-                            Background="#2E7D32" Margin="2,0,0,0"
-                            Style="{StaticResource QuickEditButtonStyle}"/>
-                </UniformGrid>
-
-                <!-- Row 5: 7-Button Quick Edit Strip (SELECT ALL / PRINT SCREEN / CUT / COPY / PASTE / ENTER [Hold] / PASTE PLAIN) -->
-                <UniformGrid Grid.Row="5" Columns="7" Rows="1" Margin="4,0,4,4">
                     <Button x:Name="BtnSelectAll" ToolTip="Select All (Ctrl+A)"
                             Click="BtnSelectAll_Click"
                             Background="#00838F" Margin="0,0,2,0"
@@ -509,8 +479,55 @@
                     </Button>
                 </UniformGrid>
 
-                <!-- Row 6: 5-Button Navigation Strip (DESELECT ALL / START / PAGE UP [Hold] / PAGE DOWN [Hold] / ESCAPE) -->
-                <UniformGrid Grid.Row="6" Columns="5" Rows="1" Margin="4,0,4,6">
+                <!-- Row 5: 7-Button Utility Strip (UNDO / REDO / SAVE / DELETE [Hold] / BACKSPACE [Hold] / HOME / END) -->
+                <UniformGrid Grid.Row="5" Columns="7" Rows="1" Margin="4,0,4,4">
+                    <Button x:Name="BtnUndo" Content="UNDO" ToolTip="Undo (Ctrl+Z)"
+                            Click="BtnUndo_Click"
+                            Background="#C2185B" Margin="0,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnRedo" Content="REDO" ToolTip="Redo (Ctrl+Y)"
+                            Click="BtnRedo_Click"
+                            Background="#7B1FA2" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnSave" Content="SAVE" ToolTip="Save (Ctrl+S)"
+                            Click="BtnSave_Click"
+                            Background="#0288D1" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnDelete" Content="DELETE" ToolTip="Delete (Hold to repeat)"
+                            PreviewMouseDown="BtnDelete_PreviewMouseDown"
+                            PreviewMouseUp="RepeatableButton_PreviewMouseUp"
+                            MouseLeave="RepeatableButton_MouseLeave"
+                            Background="#D32F2F" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnBackspace" ToolTip="Backspace (Hold to repeat)"
+                            PreviewMouseDown="BtnBackspace_PreviewMouseDown"
+                            PreviewMouseUp="RepeatableButton_PreviewMouseUp"
+                            MouseLeave="RepeatableButton_MouseLeave"
+                            Background="#B71C1C" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="BACK" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
+                            <TextBlock Text="SPACE" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="BtnHome" Content="HOME" ToolTip="Home"
+                            Click="BtnHome_Click"
+                            Background="#388E3C" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnEnd" Content="END" ToolTip="End"
+                            Click="BtnEnd_Click"
+                            Background="#2E7D32" Margin="2,0,0,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+                </UniformGrid>
+
+                <!-- Row 6: 7-Button Navigation Strip (DESELECT ALL / START / SAVE ALL / PAGE UP [Hold] / PAGE DOWN [Hold] / SPACE [Hold] / ESCAPE) -->
+                <UniformGrid Grid.Row="6" Columns="7" Rows="1" Margin="4,0,4,6">
                     <Button x:Name="BtnDeselectAll" ToolTip="Deselect All (Right Arrow)"
                             Click="BtnDeselectAll_Click"
                             Background="#006064" Margin="0,0,2,0"
@@ -526,6 +543,16 @@
                             Background="#5E35B1" Margin="2,0,2,0"
                             Style="{StaticResource QuickEditButtonStyle}"/>
 
+                    <Button x:Name="BtnSaveAll" ToolTip="Save All (Ctrl+Shift+S)"
+                            Click="BtnSaveAll_Click"
+                            Background="#0D47A1" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="SAVE" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
+                            <TextBlock Text="ALL" FontSize="8.5" LineHeight="9.5" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
                     <Button x:Name="BtnPageUp" Content="PAGE UP" ToolTip="Page Up (Hold to scroll up continuously)"
                             PreviewMouseDown="BtnPageUp_PreviewMouseDown"
                             PreviewMouseUp="RepeatableButton_PreviewMouseUp"
@@ -538,6 +565,13 @@
                             PreviewMouseUp="RepeatableButton_PreviewMouseUp"
                             MouseLeave="RepeatableButton_MouseLeave"
                             Background="#00695C" Margin="2,0,2,0"
+                            Style="{StaticResource QuickEditButtonStyle}"/>
+
+                    <Button x:Name="BtnSpace" Content="SPACE" ToolTip="Spacebar (Hold to repeat)"
+                            PreviewMouseDown="BtnSpace_PreviewMouseDown"
+                            PreviewMouseUp="RepeatableButton_PreviewMouseUp"
+                            MouseLeave="RepeatableButton_MouseLeave"
+                            Background="#546E7A" Margin="2,0,2,0"
                             Style="{StaticResource QuickEditButtonStyle}"/>
 
                     <Button x:Name="BtnEscape" Content="ESCAPE" ToolTip="Escape (Esc)"
@@ -604,10 +638,10 @@
                                 <ColumnDefinition Width="42"/>
                             </Grid.ColumnDefinitions>
 
-                            <TextBlock Grid.Column="0" Text="Opacity" Foreground="#888890" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Grid.Column="0" Text="OPACITY" Foreground="#888890" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
 
                             <Slider x:Name="OpacitySlider" Grid.Column="1" 
-                                    Minimum="0.25" Maximum="1.0" 
+                                    Minimum="0.5" Maximum="1.0" 
                                     Value="{Binding ElementName=RootWindow, Path=Opacity, Mode=TwoWay}" 
                                     SmallChange="0.05" LargeChange="0.1"
                                     VerticalAlignment="Center"
@@ -620,9 +654,11 @@
                         </Grid>
                     </Border>
 
-                    <!-- Accessibility Action Controls (Minimize, Duplicate, About, Kill All, Exit) -->
+                    <!-- Accessibility Action Controls (Minimize, Next Display, Duplicate, About, Kill All, Exit) -->
                     <Grid Margin="4,8,4,2">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="*"/>
@@ -640,27 +676,34 @@
                                 Background="#00E676" Foreground="Black"
                                 BorderBrush="#69F0AE" BorderThickness="1"/>
 
-                        <Button Grid.Column="2" Content="Duplicate" 
+                        <Button x:Name="BtnNextDisplay" Grid.Column="2" Content="Next Display" 
+                                ToolTip="Move this window to the next connected display"
+                                Click="BtnNextDisplay_Click"
+                                Style="{StaticResource ActionBottomButtonStyle}"
+                                Background="#7E57C2" Foreground="Black"
+                                BorderBrush="#B39DDB" BorderThickness="1"/>
+
+                        <Button Grid.Column="4" Content="Duplicate" 
                                 Click="BtnDuplicate_Click"
                                 Style="{StaticResource ActionBottomButtonStyle}"
                                 Background="#D35400" Foreground="Black"
                                 BorderBrush="#E67E22" BorderThickness="1"/>
 
-                        <Button Grid.Column="4" Content="About" 
+                        <Button Grid.Column="6" Content="About" 
                                 ToolTip="About VoltCode ModMatrix"
                                 Click="MenuAbout_Click"
                                 Style="{StaticResource ActionBottomButtonStyle}"
                                 Background="#0288D1" Foreground="Black"
                                 BorderBrush="#29B6F6" BorderThickness="1"/>
 
-                        <Button Grid.Column="6" Content="Kill All" 
+                        <Button Grid.Column="8" Content="Kill All" 
                                 ToolTip="Close all running instances of ModMatrix"
                                 Click="BtnKillAll_Click"
                                 Style="{StaticResource ActionBottomButtonStyle}"
                                 Background="#C62828" Foreground="Black"
                                 BorderBrush="#EF5350" BorderThickness="1"/>
 
-                        <Button Grid.Column="8" Content="Exit" 
+                        <Button Grid.Column="10" Content="Exit" 
                                 Click="BtnExitInstance_Click"
                                 Style="{StaticResource ActionBottomButtonStyle}"
                                 Background="#7F1D1D" Foreground="Black"
@@ -668,6 +711,92 @@
                     </Grid>
                 </StackPanel>
             </Grid>
+
+            <!-- Lower-Left Resize Grip -->
+            <Thumb x:Name="ResizeGripLeft"
+                   Grid.Row="1"
+                   Width="16" Height="16"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Bottom"
+                   Margin="2,0,0,2"
+                   Cursor="SizeNESW"
+                   Opacity="0.6"
+                   ToolTip="Drag to resize"
+                   DragDelta="ResizeGripLeft_DragDelta">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent">
+                            <Path Data="M 2,14 L 14,14 M 2,9 L 9,14 M 2,4 L 4,14"
+                                  Stroke="#8E8E9E"
+                                  StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="1.0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
+
+            <!-- Lower-Center Vertical Resize Grip -->
+            <Thumb x:Name="ResizeGripBottom"
+                   Grid.Row="1"
+                   Width="44" Height="10"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,0,2"
+                   Cursor="SizeNS"
+                   Opacity="0.6"
+                   ToolTip="Drag to resize height"
+                   DragDelta="ResizeGripBottom_DragDelta">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Rectangle Width="32" Height="1.5" Fill="#8E8E9E" RadiusX="0.75" RadiusY="0.75" Margin="0,0,0,2"/>
+                                <Rectangle Width="32" Height="1.5" Fill="#8E8E9E" RadiusX="0.75" RadiusY="0.75"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="1.0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
+
+            <!-- Lower-Right Resize Grip -->
+            <Thumb x:Name="ResizeGripRight"
+                   Grid.Row="1"
+                   Width="16" Height="16"
+                   HorizontalAlignment="Right"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,2,2"
+                   Cursor="SizeNWSE"
+                   Opacity="0.6"
+                   ToolTip="Drag to resize"
+                   DragDelta="ResizeGripRight_DragDelta">
+                <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent">
+                            <Path Data="M 14,14 L 2,14 M 14,9 L 7,14 M 14,4 L 12,14"
+                                  Stroke="#8E8E9E"
+                                  StrokeThickness="1.5"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="1.0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Thumb.Template>
+            </Thumb>
         </Grid>
     </Border>
 </Window>

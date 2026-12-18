@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -25,6 +26,7 @@ namespace VoltCode.ModMatrix
         public string ActionHotKeyString { get; set; } = "Delete";
         public uint ActionModifiers { get; set; } = 0;
         public uint ActionVirtualKey { get; set; } = 0x2E; // VK_DELETE default
+        public string ActionInsertText { get; set; } = string.Empty;
         public bool HoldLockOverride { get; set; } = false;
         public bool SoundEffectsEnabled { get; set; } = true;
 
@@ -135,6 +137,7 @@ namespace VoltCode.ModMatrix
         private const uint INPUT_KEYBOARD = 1;
         private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
         private const uint KEYEVENTF_KEYUP = 0x0002;
+        private const uint KEYEVENTF_UNICODE = 0x0004;
         private static readonly IntPtr MODMATRIX_MARKER = new IntPtr(0x564F4C54); // "VOLT"
 
         // Virtual Key Codes
@@ -156,6 +159,7 @@ namespace VoltCode.ModMatrix
         private const ushort VK_BACK = 0x08;
         private const ushort VK_RETURN = 0x0D;
         private const ushort VK_ESCAPE = 0x1B;
+        private const ushort VK_SPACE = 0x20;
         private const ushort VK_PRIOR = 0x21; // Page Up
         private const ushort VK_NEXT = 0x22;  // Page Down
         private const ushort VK_END = 0x23;
@@ -185,7 +189,7 @@ namespace VoltCode.ModMatrix
         private uint _tempVirtualKey;
         private string _tempHotKeyString = string.Empty;
 
-        // Unified hold-to-repeat timer (Backspace, Delete/Action, Enter, Page Up, Page Down)
+        // Unified hold-to-repeat timer (Backspace, Delete, Action, Enter, Page Up, Page Down, Space)
         private readonly DispatcherTimer _repeatTimer;
         private bool _isRepeatInitialDelay = true;
         private Action? _activeRepeatAction;
@@ -226,7 +230,7 @@ namespace VoltCode.ModMatrix
         {
             InitializeComponent();
             this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            this.Opacity = 0.80;
+            this.Opacity = 1.00;
 
             _keyboardProc = HookCallback;
 
@@ -250,8 +254,11 @@ namespace VoltCode.ModMatrix
 
             _keyboardHookId = SetHook(_keyboardProc);
 
-            this.Opacity = 0.80;
+            this.Opacity = 1.00;
             ApplyStartupMonitorRouting();
+
+            UpdateNextDisplayButtonState();
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
         }
 
         // ==========================================
@@ -304,7 +311,11 @@ namespace VoltCode.ModMatrix
 
         private void UpdateActionButtonLabel()
         {
-            if (string.IsNullOrWhiteSpace(_config.ActionHotKeyString) ||
+            if (!string.IsNullOrEmpty(_config.ActionInsertText))
+            {
+                BtnAction.Content = $"{_config.ActionLabel}  [TEXT]";
+            }
+            else if (string.IsNullOrWhiteSpace(_config.ActionHotKeyString) ||
                 _config.ActionLabel.Equals(_config.ActionHotKeyString, StringComparison.OrdinalIgnoreCase))
             {
                 BtnAction.Content = _config.ActionLabel;
@@ -529,7 +540,7 @@ namespace VoltCode.ModMatrix
         }
 
         // ==========================================
-        // UNIFIED HOLD-TO-REPEAT ENGINE (BACKSPACE, DELETE/ACTION, ENTER, PAGE UP, PAGE DOWN)
+        // UNIFIED HOLD-TO-REPEAT ENGINE (BACKSPACE, DELETE, ACTION, ENTER, PAGE UP, PAGE DOWN, SPACE)
         // ==========================================
         private void StartRepeat(Action action)
         {
@@ -612,21 +623,7 @@ namespace VoltCode.ModMatrix
             }
         }
 
-        // Row 4: 7-Button Utility Strip
-        private void BtnUndo_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_Z, withCtrl: true);
-        private void BtnRedo_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_Y, withCtrl: true);
-        private void BtnSave_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_S, withCtrl: true);
-        private void BtnSaveAll_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_S, withCtrl: true, withShift: true);
-        private void BtnHome_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_HOME);
-        private void BtnEnd_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_END);
-
-        private void BtnBackspace_PreviewMouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (e.ChangedButton != MouseButton.Left) return;
-            StartRepeat(() => SendQuickChord(VK_BACK, playSound: false));
-        }
-
-        // Row 5: 7-Button Quick Edit Strip
+        // Row 4: 7-Button Quick Edit Strip
         private void BtnSelectAll_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_A, withCtrl: true);
         private void BtnCut_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_X, withCtrl: true);
         private void BtnCopy_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_C, withCtrl: true);
@@ -639,7 +636,26 @@ namespace VoltCode.ModMatrix
             StartRepeat(() => SendQuickChord(VK_RETURN, playSound: false));
         }
 
-        // Row 6: 5-Button Navigation Strip (DESELECT ALL / START / PAGE UP / PAGE DOWN / ESCAPE)
+        // Row 5: 7-Button Utility Strip
+        private void BtnUndo_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_Z, withCtrl: true);
+        private void BtnRedo_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_Y, withCtrl: true);
+        private void BtnSave_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_S, withCtrl: true);
+        private void BtnHome_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_HOME);
+        private void BtnEnd_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_END);
+
+        private void BtnDelete_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            StartRepeat(() => SendQuickChord(VK_DELETE, playSound: false));
+        }
+
+        private void BtnBackspace_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            StartRepeat(() => SendQuickChord(VK_BACK, playSound: false));
+        }
+
+        // Row 6: 7-Button Navigation Strip (DESELECT ALL / START / SAVE ALL / PAGE UP / PAGE DOWN / SPACE / ESCAPE)
         private void BtnDeselectAll_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_RIGHT);
 
         private void BtnStart_Click(object sender, RoutedEventArgs e)
@@ -647,6 +663,8 @@ namespace VoltCode.ModMatrix
             StopRepeatTimer();
             SendQuickChord(VK_LWIN, playSound: true);
         }
+
+        private void BtnSaveAll_Click(object sender, RoutedEventArgs e) => SendQuickChord(VK_S, withCtrl: true, withShift: true);
 
         private void BtnPageUp_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -658,6 +676,12 @@ namespace VoltCode.ModMatrix
         {
             if (e.ChangedButton != MouseButton.Left) return;
             StartRepeat(() => SendQuickChord(VK_NEXT, playSound: false));
+        }
+
+        private void BtnSpace_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton != MouseButton.Left) return;
+            StartRepeat(() => SendQuickChord(VK_SPACE, playSound: false));
         }
 
         private void BtnEscape_Click(object sender, RoutedEventArgs e)
@@ -697,7 +721,7 @@ namespace VoltCode.ModMatrix
         }
 
         // ==========================================
-        // FULLY DYNAMIC ACTION KEY EXECUTION (DELETE / CUSTOM)
+        // FULLY DYNAMIC ACTION KEY EXECUTION (DELETE / CUSTOM / INSERT TEXT)
         // ==========================================
         private void ActionButton_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -710,6 +734,13 @@ namespace VoltCode.ModMatrix
             if (_latchedState.Values.Any(v => v) && !_config.HoldLockOverride)
             {
                 ReleaseAllLatchedKeys();
+            }
+
+            // Mutual exclusivity: if INSERT TEXT is filled, type the text and skip the shortcut
+            if (!string.IsNullOrEmpty(_config.ActionInsertText))
+            {
+                SendUnicodeText(_config.ActionInsertText);
+                return;
             }
 
             uint modifiers = _config.ActionModifiers;
@@ -736,6 +767,33 @@ namespace VoltCode.ModMatrix
             if ((modifiers & 0x0008) != 0) inputs.Add(CreateKeyInput(VK_LWIN, true));
 
             SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        private void SendUnicodeText(string text)
+        {
+            List<INPUT> inputs = new List<INPUT>(text.Length * 2);
+
+            foreach (char ch in text)
+            {
+                INPUT down = new INPUT { type = INPUT_KEYBOARD };
+                down.u.ki.wVk = 0;
+                down.u.ki.wScan = ch;
+                down.u.ki.dwFlags = KEYEVENTF_UNICODE;
+                down.u.ki.dwExtraInfo = MODMATRIX_MARKER;
+                inputs.Add(down);
+
+                INPUT up = new INPUT { type = INPUT_KEYBOARD };
+                up.u.ki.wVk = 0;
+                up.u.ki.wScan = ch;
+                up.u.ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
+                up.u.ki.dwExtraInfo = MODMATRIX_MARKER;
+                inputs.Add(up);
+            }
+
+            if (inputs.Count > 0)
+            {
+                SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+            }
         }
 
         private INPUT CreateKeyInput(ushort vk, bool isKeyUp)
@@ -787,6 +845,7 @@ namespace VoltCode.ModMatrix
 
             TxtEditLabel.Text = _config.ActionLabel;
             TxtEditHotkey.Text = _config.ActionHotKeyString;
+            TxtEditInsertText.Text = _config.ActionInsertText;
 
             _tempModifiers = _config.ActionModifiers;
             _tempVirtualKey = _config.ActionVirtualKey;
@@ -795,6 +854,14 @@ namespace VoltCode.ModMatrix
             EditPanel.Visibility = Visibility.Visible;
             TxtEditLabel.Focus();
             TxtEditLabel.SelectAll();
+        }
+
+        private void ClearShortcut_Click(object sender, RoutedEventArgs e)
+        {
+            TxtEditHotkey.Text = string.Empty;
+            _tempModifiers = 0;
+            _tempVirtualKey = 0;
+            _tempHotKeyString = string.Empty;
         }
 
         private void TxtEditHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -852,12 +919,17 @@ namespace VoltCode.ModMatrix
         private void SaveEdit_Click(object sender, RoutedEventArgs e)
         {
             string trimmedLabel = TxtEditLabel.Text.Trim();
+            string insertText = TxtEditInsertText.Text;
+
             if (string.IsNullOrWhiteSpace(trimmedLabel))
             {
-                trimmedLabel = string.IsNullOrWhiteSpace(_tempHotKeyString) ? "ACTION" : _tempHotKeyString;
+                trimmedLabel = !string.IsNullOrEmpty(insertText)
+                    ? insertText
+                    : (string.IsNullOrWhiteSpace(_tempHotKeyString) ? "ACTION" : _tempHotKeyString);
             }
 
             _config.ActionLabel = trimmedLabel;
+            _config.ActionInsertText = insertText;
             _config.ActionModifiers = _tempModifiers;
             _config.ActionVirtualKey = _tempVirtualKey;
             _config.ActionHotKeyString = _tempHotKeyString;
@@ -878,6 +950,7 @@ namespace VoltCode.ModMatrix
         private void ResetActionDefault_Click(object sender, RoutedEventArgs e)
         {
             _config.ActionLabel = "DELETE";
+            _config.ActionInsertText = string.Empty;
             _config.ActionModifiers = 0;
             _config.ActionVirtualKey = VK_DELETE;
             _config.ActionHotKeyString = "Delete";
@@ -938,11 +1011,88 @@ namespace VoltCode.ModMatrix
         }
 
         // ==========================================
-        // MULTI-MONITOR DUPLICATE & ROUTING ENGINE
+        // BOTTOM RESIZE GRIPS (LEFT, CENTER, RIGHT)
+        // ==========================================
+        private void ResizeGripRight_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            double newWidth = this.Width + e.HorizontalChange;
+            double newHeight = this.Height + e.VerticalChange;
+
+            if (newWidth >= 260) this.Width = newWidth;
+            if (newHeight >= 320) this.Height = newHeight;
+        }
+
+        private void ResizeGripBottom_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            double newHeight = this.Height + e.VerticalChange;
+            if (newHeight >= 320)
+            {
+                this.Height = newHeight;
+            }
+        }
+
+        private void ResizeGripLeft_DragDelta(object sender, DragDeltaEventArgs e)
+        {
+            double newWidth = this.Width - e.HorizontalChange;
+            double newHeight = this.Height + e.VerticalChange;
+
+            if (newWidth >= 260)
+            {
+                this.Left += e.HorizontalChange;
+                this.Width = newWidth;
+            }
+            if (newHeight >= 320)
+            {
+                this.Height = newHeight;
+            }
+        }
+
+        // ==========================================
+        // MULTI-MONITOR NEXT DISPLAY, DUPLICATE & ROUTING ENGINE
         // ==========================================
         private Screen GetCurrentScreen()
         {
             return Screen.FromHandle(_windowHandle);
+        }
+
+        private void SystemEvents_DisplaySettingsChanged(object? sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(UpdateNextDisplayButtonState));
+        }
+
+        private void UpdateNextDisplayButtonState()
+        {
+            if (BtnNextDisplay == null) return;
+
+            int screenCount = Screen.AllScreens.Length;
+            BtnNextDisplay.IsEnabled = screenCount > 1;
+            BtnNextDisplay.ToolTip = screenCount > 1
+                ? $"Move to the next connected display ({screenCount} detected)"
+                : "No additional displays connected";
+        }
+
+        private void BtnNextDisplay_Click(object sender, RoutedEventArgs e)
+        {
+            StopRepeatTimer();
+
+            Screen[] allScreens = Screen.AllScreens
+                .OrderByDescending(s => s.Primary)
+                .ThenBy(s => s.DeviceName, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (allScreens.Length <= 1)
+            {
+                UpdateNextDisplayButtonState();
+                return;
+            }
+
+            Screen currentScreen = GetCurrentScreen();
+            int currentIndex = Array.FindIndex(allScreens, s =>
+                s.DeviceName.Equals(currentScreen.DeviceName, StringComparison.OrdinalIgnoreCase));
+
+            int nextIndex = (currentIndex + 1) % allScreens.Length;
+            CenterOnScreen(allScreens[nextIndex]);
+            PlayConfirmationChime();
         }
 
         private void ApplyStartupMonitorRouting()
@@ -1186,6 +1336,7 @@ namespace VoltCode.ModMatrix
         {
             StopRepeatTimer();
             ReleaseAllLatchedKeys();
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
 
             if (_keyboardHookId != IntPtr.Zero)
             {
